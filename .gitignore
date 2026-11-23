@@ -6,3 +6,8 @@ node_modules/
 .env
 .DS_Store
 .expo/
+__pycache__/
+.pytest_cache/
+.venv/
+.env
+backend/models/
