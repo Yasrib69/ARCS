@@ -2,10 +2,12 @@ __pycache__/
 .pytest_cache/
 .venv/
 .env
-backend/models/
-
-# web app
 node_modules/
+
+# web app: build output, and files fetched by "npm run assets"
 web/dist/
 web/public/mediapipe/
 web/public/models/
+
+# speech engine comparison: downloaded source recordings
+stt_eval/.cache/

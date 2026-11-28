@@ -1,0 +1,10 @@
+# The harness, the cloud providers and the test set builder
+numpy==2.4.6
+websockets==17.2
+soundfile
+
+# Tests
+pytest==9.1.1
+
+# The Whisper provider
+faster-whisper==1.2.1

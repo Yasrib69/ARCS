@@ -1,5 +1,6 @@
 // Follows faces from frame to frame and estimates who is speaking.
-// Same method as backend/arcs/face/tracker.py. All times are in seconds.
+// Same method as the server version (backend/arcs/face/tracker.py on the `server-version`
+// branch). All times are in seconds.
 import { SpeakerFusion } from './speakerFusion';
 
 /** One face found in a frame. Positions are fractions of the frame, from 0 to 1. */

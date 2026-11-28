@@ -6,7 +6,8 @@
 // the mouth moved, compares it with the history of the microphone loudness, and the face
 // whose lips best follow the sound is the speaker.
 //
-// This is the same method as backend/arcs/face/speaker.py, so the two can be compared.
+// This is the same method as the server version (backend/arcs/face/speaker.py on the
+// `server-version` branch), so the two can be compared.
 // It has no camera or microphone dependencies and can be tested with plain numbers:
 // feed it with `observe` (one mouth sample per face per frame) and `addAudio` (one
 // loudness sample per audio reading), then call `update` to get the current speaker.

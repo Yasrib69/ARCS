@@ -7,6 +7,8 @@
     "assets": "node scripts/fetch-assets.mjs",
     "predev": "node scripts/fetch-assets.mjs",
     "dev": "vite",
+    "prelan": "node scripts/fetch-assets.mjs",
+    "lan": "vite --host --mode lan",
     "prebuild": "node scripts/fetch-assets.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
@@ -20,6 +22,7 @@
   "devDependencies": {
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",

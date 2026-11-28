@@ -1,7 +1,9 @@
 import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { CloseIcon, FlipIcon, LockIcon, Logo, MicIcon, SettingsIcon, StopIcon, TranscriptIcon } from './icons';
 import { startMicLevel } from './lib/audio';
 import { createDetector, type Detector } from './lib/detector';
 import { type Face, FaceTracker } from './lib/faceTracker';
+import { DelayMeter, type DelayStats, TARGET_MS } from './lib/delayMeter';
 import { SpeakerFusion } from './lib/speakerFusion';
 import { speechSupported, type SpeechState, startSpeech, type Utterance } from './lib/speech';
 
@@ -9,46 +11,37 @@ const DETECT_EVERY_MS = 50;      // face tracking runs at most 20 times a second
 const CAPTION_LINGER_MS = 4000;  // how long a finished caption stays on screen
 const CAPTION_MAX_CHARS = 110;   // longer captions show only their most recent words
 const MAX_LINES = 500;           // transcript lines kept
-const COLOURS = ['#4c9aff', '#f5a524', '#4cd07d', '#ff6b6b', '#b18cff'];
 const SIZES = [['S', 18], ['M', 24], ['L', 34]] as const;
 
-const colourOf = (id: number) => COLOURS[id % COLOURS.length];
-const nameOf = (id: number) => 'Speaker ' + String.fromCharCode(65 + (id % 26));
-
 type Facing = 'user' | 'environment';
-type Loudness = '' | 'soft' | 'loud';
+type Position = 'face' | 'bottom';
 type ViewFace = Face & { left: number };
 
 interface Scene {
   faces: ViewFace[];
-  anchorId: number | null;   // face the caption is attached to
-  lockedId: number | null;   // face whose lips match the sound
-  talkingId: number | null;  // face whose mouth moves most
+  speakerId: number | null;  // the face the caption belongs to
 }
 
 interface Caption {
   text: string;
-  who: number | null;
   final: boolean;
-  loudness: Loudness;
 }
 
 interface Line {
   key: string;
   time: string;
-  who: number | null;
   text: string;
   final: boolean;
 }
 
-const EMPTY_SCENE: Scene = { faces: [], anchorId: null, lockedId: null, talkingId: null };
+const EMPTY_SCENE: Scene = { faces: [], speakerId: null };
 
 const SPEECH_TEXT: Record<SpeechState, string> = {
-  starting: 'Captions starting',
+  starting: 'Starting',
   listening: 'Listening',
   blocked: 'Microphone blocked',
   offline: 'Captions need internet',
-  error: 'Captions stopped, retrying',
+  error: 'Reconnecting',
 };
 
 function load<T>(key: string, fallback: T): T {
@@ -73,6 +66,8 @@ function recentWords(text: string): string {
 const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent);
 const isInstalled = () =>
   window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
+// Phones and tablets have a front and a back camera; a laptop has nothing to flip to
+const hasBackCamera = navigator.maxTouchPoints > 0 && window.matchMedia('(pointer: coarse)').matches;
 
 export default function App() {
   const [running, setRunning] = useState(false);
@@ -83,15 +78,16 @@ export default function App() {
   const [captionShown, setCaptionShown] = useState(false);
   const [lines, setLines] = useState<Line[]>([]);
   const [speech, setSpeech] = useState<SpeechState | null>(null);
+  const [delay, setDelay] = useState<DelayStats | null>(null);
   const [mirror, setMirror] = useState(true);
   const [aspect, setAspect] = useState(16 / 9);
   const [box, setBox] = useState({ width: 0, height: 0 });
   const [captionSize, setCaptionSize] = useState(() => load('captionSize', 24));
-  const [lockOn, setLockOn] = useState(() => load('speakerLock', false));
+  const [position, setPosition] = useState<Position>(() => load<Position>('captionPosition', 'face'));
+  const [showDelay, setShowDelay] = useState(() => load('showDelay', false));
   const [facing, setFacing] = useState<Facing>(() => load<Facing>('camera', 'user'));
   const [showTranscript, setShowTranscript] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  const [installPrompt, setInstallPrompt] = useState<any>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -102,69 +98,44 @@ export default function App() {
   // Live state the camera and microphone loops read without waiting for a redraw
   const live = useRef({
     running: false,
-    lockOn,
     mirror: true,
-    activeFaceId: null as number | null,
-    faceCount: 0,
+    speakerId: null as number | null,
     session: 0,
-    speechAvg: 0,
-    speechBase: 0,
-    speakerOf: new Map<string, number | null>(),
+    delay: new DelayMeter(),
     detector: null as Detector | null,
     stream: null as MediaStream | null,
     stops: [] as (() => void)[],
     hideTimer: 0,
     wakeLock: null as { release(): Promise<void> } | null,
   });
-  live.current.lockOn = lockOn;
 
   // ---------- faces ----------
 
+  // ARCS captions one speaker (in a classroom, the professor). With several faces in view,
+  // the speaker is the one whose lip movement matches the sound; failing that, whoever's
+  // mouth moves most. The caption stays with that face through pauses in the speech.
   const showFaces = useCallback((faces: Face[], lockedSpeaker: number | null) => {
     const state = live.current;
-    const lock = state.lockOn;
-    const speakerId = lock ? lockedSpeaker : null;
     // A selfie view is shown like a mirror, so the horizontal position is flipped to match
     const placed: ViewFace[] = faces.map((f) => ({ ...f, left: state.mirror ? 1 - f.x - f.width : f.x }));
 
-    // The caption goes to whoever's mouth is moving most; when nobody is visibly
-    // talking it stays where it was, and otherwise picks the largest face.
-    // The speaker lock (mouth movement matched to the sound) decides when it has an answer.
     const talking = faces.filter((f) => f.speaking).sort((a, b) => b.mouthActivity - a.mouthActivity)[0];
-    if (speakerId != null) state.activeFaceId = speakerId;
-    else if (talking && (!lock || !faces.some((f) => f.speakerScore > 0))) state.activeFaceId = talking.id;
-    const anchor = placed.find((f) => f.id === state.activeFaceId)
-      ?? [...placed].sort((a, b) => b.width * b.height - a.width * a.height)[0]
+    if (lockedSpeaker != null) state.speakerId = lockedSpeaker;
+    else if (talking && !faces.some((f) => f.speakerScore > 0)) state.speakerId = talking.id;
+    const speaker = faces.find((f) => f.id === state.speakerId)
+      ?? [...faces].sort((a, b) => b.width * b.height - a.width * a.height)[0]
       ?? null;
-    state.activeFaceId = anchor ? anchor.id : null;
-    state.faceCount = faces.length;
-    setScene({ faces: placed, anchorId: state.activeFaceId, lockedId: speakerId, talkingId: talking?.id ?? null });
+    state.speakerId = speaker ? speaker.id : null;
+    setScene({ faces: placed, speakerId: state.speakerId });
   }, []);
 
   // ---------- captions ----------
 
-  // Quiet speech is shown smaller, loud speech larger, judged against how loud the voice usually is
-  const loudness = (): Loudness => {
-    const { speechAvg, speechBase } = live.current;
-    if (!speechBase) return '';
-    const ratio = speechAvg / speechBase;
-    return ratio < 0.65 ? 'soft' : ratio > 1.5 ? 'loud' : '';
-  };
-
   const showUtterance = useCallback((utterance: Utterance) => {
     const state = live.current;
     const key = state.session + '-' + utterance.id;
-    // The label follows the speaker while the sentence is still coming in, then stays
-    if (!utterance.final || !state.speakerOf.has(key)) state.speakerOf.set(key, state.activeFaceId);
-    const labelled = state.lockOn && state.faceCount > 1;
-    const who = labelled ? state.speakerOf.get(key) ?? null : null;
 
-    setCaption({
-      text: recentWords(utterance.text),
-      who,
-      final: utterance.final,
-      loudness: state.lockOn ? loudness() : '',
-    });
+    setCaption({ text: recentWords(utterance.text), final: utterance.final });
     setCaptionShown(true);
     clearTimeout(state.hideTimer);
     if (utterance.final) state.hideTimer = window.setTimeout(() => setCaptionShown(false), CAPTION_LINGER_MS);
@@ -174,13 +145,21 @@ export default function App() {
       const line: Line = {
         key,
         time: at >= 0 ? previous[at].time : new Date().toLocaleTimeString(),
-        who: who ?? (at >= 0 ? previous[at].who : null),
         text: utterance.text,
         final: utterance.final,
       };
       if (at >= 0) return previous.map((old, i) => (i === at ? line : old));
       return [...previous, line].slice(-MAX_LINES);
     });
+
+    // Caption delay: from the moment speech started to the moment its first words are on screen.
+    // The clock is read after the browser has drawn the caption.
+    if (state.delay.awaitingCaption(key)) {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const stats = state.delay.captionShown(key, performance.now());
+        if (stats) setDelay(stats);
+      }));
+    }
   }, []);
 
   // ---------- start / stop ----------
@@ -195,8 +174,7 @@ export default function App() {
     void state.wakeLock?.release().catch(() => {});
     state.wakeLock = null;
     clearTimeout(state.hideTimer);
-    state.activeFaceId = null;
-    state.faceCount = 0;
+    state.speakerId = null;
     if (videoRef.current) videoRef.current.srcObject = null;
     if (levelRef.current) levelRef.current.style.width = '0';
     setScene(EMPTY_SCENE);
@@ -242,7 +220,8 @@ export default function App() {
     state.stream = stream;
     state.running = true;
     state.session++;
-    state.speechAvg = state.speechBase = 0;
+    state.delay = new DelayMeter();
+    setDelay(null);
     // Only a camera that faces the user is shown mirrored
     state.mirror = stream.getVideoTracks()[0]?.getSettings().facingMode !== 'environment';
     setMirror(state.mirror);
@@ -251,14 +230,12 @@ export default function App() {
     const tracker = new FaceTracker({ fusion: new SpeakerFusion() });
     const detector = state.detector;
 
-    // Microphone loudness: the level meter, the speaker lock and the caption style
+    // Microphone loudness: the level meter, finding the speaker, and timing the captions
     state.stops.push(startMicLevel(stream, (rms) => {
+      const now = performance.now();
       if (levelRef.current) levelRef.current.style.width = Math.min(100, rms * 500) + '%';
-      tracker.pushAudioLevel(rms, performance.now() / 1000);
-      if (rms > 0.01) {
-        state.speechAvg = state.speechAvg ? state.speechAvg * 0.9 + rms * 0.1 : rms;
-        state.speechBase = state.speechBase ? state.speechBase * 0.995 + rms * 0.005 : rms;
-      }
+      tracker.pushAudioLevel(rms, now / 1000);
+      state.delay.audioLevel(rms, now);
     }));
 
     // Face tracking, on this device
@@ -290,6 +267,17 @@ export default function App() {
 
   useEffect(() => stop, [stop]);
 
+  // While developing, lets faces, sound and speech be fed in by hand where there is no camera
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    (window as any).__arcs = {
+      faces: showFaces,
+      say: showUtterance,
+      level: (rms: number) => live.current.delay.audioLevel(rms, performance.now()),
+      run: () => { live.current.session++; live.current.delay = new DelayMeter(); setDelay(null); setRunning(true); },
+    };
+  }, [showFaces, showUtterance]);
+
   const flipCamera = () => {
     const next: Facing = facing === 'user' ? 'environment' : 'user';
     setFacing(next);
@@ -312,180 +300,190 @@ export default function App() {
   const stageW = Math.min(box.width, box.height * aspect);
   const stageH = stageW / aspect;
 
-  // Put the caption right under the speaker's face, kept inside the picture
+  // The caption sits under the speaker's face when that is wanted and the face is in view;
+  // otherwise it sits along the bottom like ordinary subtitles
+  const speakerFace = position === 'face' ? scene.faces.find((f) => f.id === scene.speakerId) : undefined;
+
   useLayoutEffect(() => {
     const el = captionRef.current;
     if (!el) return;
-    const anchor = scene.faces.find((f) => f.id === scene.anchorId);
     const w = el.offsetWidth, h = el.offsetHeight, margin = 10;
-    let x: number, y: number;
-    if (anchor) {
-      x = (anchor.left + anchor.width / 2) * stageW - w / 2;
-      y = (anchor.y + anchor.height) * stageH + 12;
-    } else {
-      // No face in view: sit at the bottom like ordinary subtitles
-      x = (stageW - w) / 2;
-      y = stageH - h - 28;
+    let x = (stageW - w) / 2, y = stageH - h - 24;
+    if (speakerFace) {
+      x = (speakerFace.left + speakerFace.width / 2) * stageW - w / 2;
+      y = (speakerFace.y + speakerFace.height) * stageH + 14;
     }
     x = Math.max(margin, Math.min(x, stageW - w - margin));
     y = Math.max(margin, Math.min(y, stageH - h - margin));
     el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
-  }, [scene, caption, captionShown, captionSize, stageW, stageH]);
+  }, [speakerFace, caption, captionShown, captionSize, stageW, stageH]);
 
   useEffect(() => {
     const el = transcriptRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [lines]);
 
-  // ---------- install ----------
-
-  useEffect(() => {
-    const offer = (event: Event) => { event.preventDefault(); setInstallPrompt(event); };
-    const done = () => setInstallPrompt(null);
-    window.addEventListener('beforeinstallprompt', offer);
-    window.addEventListener('appinstalled', done);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', offer);
-      window.removeEventListener('appinstalled', done);
-    };
-  }, []);
-
-  const install = async () => {
-    await installPrompt.prompt();
-    setInstallPrompt(null);
-  };
-
   // ---------- view ----------
 
-  const multi = lockOn && scene.faces.length > 1;
   const status = !running ? '' : !speechSupported ? 'Face tracking only' : speech ? SPEECH_TEXT[speech] : '';
   const statusBad = speech === 'blocked' || speech === 'offline' || speech === 'error';
 
   return (
     <div className="app" style={{ '--caption-size': captionSize + 'px' } as CSSProperties}>
       <header className="top">
+        <Logo />
         <h1>ARCS</h1>
         <p className="tagline">Live captions</p>
         <span className="grow" />
-        {running && status && <span className={'status' + (statusBad ? ' bad' : '')}>{status}</span>}
-        {installPrompt && <button className="btn primary" onClick={install}>Install app</button>}
-        <button className="btn" aria-expanded={showSettings} onClick={() => setShowSettings(!showSettings)}>
-          Settings
-        </button>
+        {status && (
+          <span className={'chip' + (statusBad ? ' bad' : '')}><i />{status}</span>
+        )}
+        <button className="icon-btn only-narrow" aria-label="Transcript" aria-expanded={showTranscript}
+          onClick={() => setShowTranscript(!showTranscript)}><TranscriptIcon /></button>
+        <button className="icon-btn" aria-label="Settings" aria-expanded={showSettings}
+          onClick={() => setShowSettings(!showSettings)}><SettingsIcon /></button>
       </header>
 
       {showSettings && (
-        <section className="settings" aria-label="Settings">
-          <div className="row">
-            <span>Caption size</span>
-            <div className="segmented">
-              {SIZES.map(([label, size]) => (
-                <button key={size} aria-pressed={captionSize === size}
-                  onClick={() => { setCaptionSize(size); save('captionSize', size); }}>{label}</button>
-              ))}
+        <>
+          <div className="scrim" onClick={() => setShowSettings(false)} />
+          <section className="settings" aria-label="Settings">
+            <header>
+              <h2>Settings</h2>
+              <button className="icon-btn" aria-label="Close settings" onClick={() => setShowSettings(false)}>
+                <CloseIcon />
+              </button>
+            </header>
+
+            <div className="row">
+              <div><b>Caption size</b></div>
+              <div className="segmented">
+                {SIZES.map(([label, size]) => (
+                  <button key={size} aria-pressed={captionSize === size}
+                    onClick={() => { setCaptionSize(size); save('captionSize', size); }}>{label}</button>
+                ))}
+              </div>
             </div>
-          </div>
-          <div className="row">
-            <span>Speaker lock</span>
-            <div className="segmented">
-              {[false, true].map((on) => (
-                <button key={String(on)} aria-pressed={lockOn === on}
-                  onClick={() => { setLockOn(on); save('speakerLock', on); }}>{on ? 'On' : 'Off'}</button>
-              ))}
+
+            <div className="row">
+              <div>
+                <b>Caption position</b>
+                <small>Under the speaker's face, or along the bottom like subtitles.</small>
+              </div>
+              <div className="segmented">
+                {(['face', 'bottom'] as const).map((where) => (
+                  <button key={where} aria-pressed={position === where}
+                    onClick={() => { setPosition(where); save('captionPosition', where); }}>
+                    {where === 'face' ? 'Face' : 'Bottom'}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-          <p className="hint">With several people in view, speaker lock gives the caption to the person whose
-            lips match the sound, so a listener who nods or chews does not steal it.</p>
-          <p className="hint">Video is processed on this device and never sent anywhere. Speech is turned into
-            text by your browser's speech service (Google in Chrome), which needs internet.</p>
-          {isIos && !isInstalled() && (
-            <p className="hint">To install on iPhone or iPad: tap Share, then Add to Home Screen.</p>
-          )}
-        </section>
+
+            <div className="row">
+              <div>
+                <b>Show caption delay</b>
+                <small>Measures the time from the start of speech to its first words appearing on
+                  screen. The target is under {TARGET_MS} ms.</small>
+              </div>
+              <button className="switch" role="switch" aria-checked={showDelay} aria-label="Show caption delay"
+                onClick={() => { setShowDelay(!showDelay); save('showDelay', !showDelay); }}><i /></button>
+            </div>
+
+            <p className="hint"><LockIcon /> Video is processed on this device and never sent anywhere. Speech is
+              turned into text by your browser's speech service (Google in Chrome), which needs internet.</p>
+            {isIos && !isInstalled() && (
+              <p className="hint">To install on iPhone or iPad: tap Share, then Add to Home Screen.</p>
+            )}
+          </section>
+        </>
       )}
 
       <main className="main">
         <section className="viewer">
           <div className="stage-wrap" ref={wrapRef}>
-            <div className={'stage' + (multi ? ' multi' : '')} style={{ width: stageW, height: stageH }}>
+            <div className={'stage' + (running ? ' on' : '')} style={{ width: stageW, height: stageH }}>
               <video ref={videoRef} className={mirror ? 'mirror' : ''} autoPlay muted playsInline
                 onLoadedMetadata={(event) => {
                   const video = event.currentTarget;
                   if (video.videoWidth) setAspect(video.videoWidth / video.videoHeight);
                 }} />
               {scene.faces.map((face) => (
-                <div key={face.id}
-                  className={'face' + (face.id === scene.talkingId ? ' speaking' : '')
-                    + (face.id === scene.lockedId ? ' locked' : '')}
+                <div key={face.id} className={'face' + (face.id === scene.speakerId ? ' speaker' : '')}
                   style={{
-                    '--c': colourOf(face.id),
-                    '--score': Math.round(face.speakerScore * 100) + '%',
                     left: face.left * 100 + '%',
                     top: face.y * 100 + '%',
                     width: face.width * 100 + '%',
                     height: face.height * 100 + '%',
-                  } as CSSProperties}>
-                  <span className="tag">{nameOf(face.id)}</span>
-                  <i className="bar" />
-                </div>
+                  }} />
               ))}
               <div ref={captionRef} aria-hidden="true"
                 className={'caption' + (captionShown && caption ? ' show' : '')
-                  + (caption && !caption.final ? ' interim' : '')
-                  + (caption?.who != null ? ' named' : '')
-                  + (caption?.loudness ? ' ' + caption.loudness : '')}
-                style={caption?.who != null ? ({ '--c': colourOf(caption.who) } as CSSProperties) : undefined}>
-                {caption?.who != null && <span className="who">{nameOf(caption.who)}</span>}
+                  + (caption && !caption.final ? ' interim' : '')}>
                 {caption?.text}
               </div>
             </div>
 
             {!running && (
               <div className="intro">
+                <Logo size={56} />
                 <h2>Live captions that follow the speaker</h2>
-                <p>ARCS listens to the conversation, turns speech into text, and places the captions right
-                  below the face of the person talking.</p>
+                <p>ARCS listens to the speaker, turns speech into text, and places the captions right
+                  below their face.</p>
                 <button className="btn primary big" disabled={starting} onClick={() => start(facing)}>
                   {starting ? 'Starting…' : 'Start captioning'}
                 </button>
+                <p className="privacy"><LockIcon /> Video never leaves this device</p>
                 {!speechSupported && (
                   <p className="note">This browser has no built-in speech recognition, so only face tracking
                     will run. For captions, use Chrome or Edge.</p>
                 )}
-                <p className="error" role="alert">{error}</p>
+                {error && <p className="error" role="alert">{error}</p>}
               </div>
             )}
           </div>
 
-          <div className="bar-bottom">
-            <span className="mic">Mic</span>
-            <div className="meter"><div ref={levelRef} /></div>
-            <span className="grow" />
-            <button className="btn" onClick={flipCamera} disabled={starting}
-              title="Switch between the front and back camera">Flip camera</button>
-            <button className="btn only-narrow" aria-expanded={showTranscript}
-              onClick={() => setShowTranscript(!showTranscript)}>Transcript</button>
-            {running && <button className="btn danger" onClick={stop}>Stop</button>}
-          </div>
+          {running && (
+            <div className="dock">
+              <div className="mic" title="Microphone level"><MicIcon /><div className="meter"><div ref={levelRef} /></div></div>
+              {showDelay && (
+                <div className={'delay' + (delay && delay.lastMs > TARGET_MS ? ' over' : '')}
+                  title="Time from the start of speech to its first words on screen">
+                  <span>Caption delay</span>
+                  {delay
+                    ? <><b>{Math.round(delay.lastMs)} ms</b><small>avg {Math.round(delay.meanMs)} ms over {delay.count}</small></>
+                    : <small>waiting for speech</small>}
+                </div>
+              )}
+              <span className="grow" />
+              {hasBackCamera && (
+                <button className="btn" onClick={flipCamera} disabled={starting}><FlipIcon /> Flip camera</button>
+              )}
+              <button className="btn danger" onClick={stop}><StopIcon /> Stop</button>
+            </div>
+          )}
         </section>
 
+        {showTranscript && <div className="scrim only-narrow" onClick={() => setShowTranscript(false)} />}
         <aside className={'side' + (showTranscript ? ' open' : '')}>
           <header>
             <h2>Transcript</h2>
-            <button className="btn" onClick={() => { setLines([]); live.current.speakerOf.clear(); }}>Clear</button>
-            <button className="btn only-narrow" onClick={() => setShowTranscript(false)}>Close</button>
+            {lines.length > 0 && <span className="count">{lines.length}</span>}
+            <span className="grow" />
+            <button className="btn small" disabled={lines.length === 0} onClick={() => setLines([])}>Clear</button>
+            <button className="icon-btn only-narrow" aria-label="Close transcript"
+              onClick={() => setShowTranscript(false)}><CloseIcon /></button>
           </header>
           <div className="lines" ref={transcriptRef} aria-live="polite">
             {lines.length === 0 && (
-              <p className="empty">Everything that is said will be kept here, so nothing is missed if you
-                look away.</p>
+              <div className="empty">
+                <TranscriptIcon />
+                <p>Everything that is said is kept here, so nothing is missed if you look away.</p>
+              </div>
             )}
             {lines.map((line) => (
               <div key={line.key} className={'line' + (line.final ? '' : ' interim')}>
-                <time>{line.time}</time>
-                {line.who != null && (
-                  <b className="who" style={{ '--c': colourOf(line.who) } as CSSProperties}>{nameOf(line.who)}</b>
-                )}
+                <div className="meta"><time>{line.time}</time></div>
                 <span>{line.text}</span>
               </div>
             ))}
