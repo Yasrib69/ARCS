@@ -3,3 +3,9 @@ __pycache__/
 .venv/
 .env
 backend/models/
+
+# web app
+node_modules/
+web/dist/
+web/public/mediapipe/
+web/public/models/
