@@ -276,7 +276,7 @@ h1, h2, p { margin: 0; }
 .intro .btn { margin-top: 6px; }
 .intro .privacy { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .intro .note { font-size: 13px; }
-.intro .error { padding: 10px 16px; border-radius: 10px; background: rgba(255, 138, 128, 0.1); color: var(--bad); font-size: 14px; }
+.intro .error { max-width: 520px; padding: 10px 16px; border-radius: 10px; background: rgba(255, 138, 128, 0.1); color: var(--bad); font-size: 14px; }
 
 /* ---------- bar under the video ---------- */
 

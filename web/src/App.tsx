@@ -69,6 +69,38 @@ const isInstalled = () =>
 // Phones and tablets have a front and a back camera; a laptop has nothing to flip to
 const hasBackCamera = navigator.maxTouchPoints > 0 && window.matchMedia('(pointer: coarse)').matches;
 
+/** Says in plain words why the camera and microphone could not be opened, and what to do. */
+async function mediaProblem(error: Error): Promise<string> {
+  if (error.name === 'NotFoundError' || error.name === 'OverconstrainedError') {
+    return 'No camera or microphone was found on this device.';
+  }
+  if (error.name === 'NotReadableError' || error.name === 'AbortError') {
+    return 'The camera or microphone is being used by another app. Close that app and try again.';
+  }
+  if (error.name !== 'NotAllowedError' && error.name !== 'SecurityError') {
+    return 'Could not open the camera and microphone: ' + error.message;
+  }
+  // The browser asks once. After a "Block", or a few dismissals, it stops asking,
+  // and only the person can switch access back on.
+  let blocked: string[] = [];
+  try {
+    const states = await Promise.all((['camera', 'microphone'] as const).map(async (name) =>
+      [name, (await navigator.permissions.query({ name: name as PermissionName })).state] as const));
+    blocked = states.filter(([, state]) => state === 'denied').map(([name]) => name);
+  } catch {
+    // This browser cannot say which one is blocked
+  }
+  if (!blocked.length) {
+    return 'ARCS needs the camera and microphone. Press Start captioning again and choose Allow when the '
+      + 'browser asks. If it does not ask, allow them for this device’s browser in the system settings.';
+  }
+  const where = isInstalled()
+    ? 'open this app’s menu, then Settings or App info, then Site settings'
+    : 'select the icon at the left of the address bar, then Permissions or Site settings';
+  return `Access to the ${blocked.join(' and ')} is blocked for ARCS, so the browser will not ask again. `
+    + `To switch it back on, ${where}, allow Camera and Microphone, and reload.`;
+}
+
 export default function App() {
   const [running, setRunning] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -201,7 +233,7 @@ export default function App() {
         audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
       });
     } catch (err) {
-      setError('Could not open the camera and microphone: ' + (err as Error).message);
+      setError(await mediaProblem(err as Error));
       setStarting(false);
       return;
     }
