@@ -120,6 +120,7 @@ export default function App() {
   const [facing, setFacing] = useState<Facing>(() => load<Facing>('camera', 'user'));
   const [showTranscript, setShowTranscript] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [paused, setPaused] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -139,6 +140,7 @@ export default function App() {
     stops: [] as (() => void)[],
     hideTimer: 0,
     wakeLock: null as { release(): Promise<void> } | null,
+    speechStop: null as (() => void) | null,
   });
 
   // ---------- faces ----------
@@ -214,6 +216,7 @@ export default function App() {
     setSpeech(null);
     setLines((previous) => previous.map((line) => (line.final ? line : { ...line, final: true })));
     setRunning(false);
+    setPaused(false);
     setStarting(false);
   }, []);
 
@@ -290,7 +293,10 @@ export default function App() {
     frame = requestAnimationFrame(tick);
     state.stops.push(() => cancelAnimationFrame(frame));
 
-    if (speechSupported) state.stops.push(startSpeech(showUtterance, setSpeech));
+    if (speechSupported) {
+      state.speechStop = startSpeech(showUtterance, setSpeech);
+      state.stops.push(() => { state.speechStop?.(); state.speechStop = null; });
+    }
 
     // Keep the screen on while captioning, where the device allows it
     try { state.wakeLock = await (navigator as any).wakeLock?.request('screen'); } catch { /* not allowed */ }
@@ -320,6 +326,19 @@ export default function App() {
       stop();
       void start(next);
     }
+  };
+    const togglePause = () => {
+    const state = live.current;
+    const next = !paused;
+    state.stream?.getAudioTracks().forEach((track) => { track.enabled = !next; });
+    if (next) {
+      state.speechStop?.();
+      state.speechStop = null;
+      setSpeech(null);
+    } else if (speechSupported) {
+      state.speechStop = startSpeech(showUtterance, setSpeech);
+    }
+    setPaused(next);
   };
 
   // ---------- layout ----------
@@ -359,8 +378,9 @@ export default function App() {
 
   // ---------- view ----------
 
-  const status = !running ? '' : !speechSupported ? 'Face tracking only' : speech ? SPEECH_TEXT[speech] : '';
+  const status = !running ? '' : paused ? 'Paused' : !speechSupported ? 'Face tracking only' : speech ? SPEECH_TEXT[speech] : '';
   const statusBad = speech === 'blocked' || speech === 'offline' || speech === 'error';
+  
 
   return (
     <div className="app" style={{ '--caption-size': captionSize + 'px' } as CSSProperties}>
@@ -456,6 +476,12 @@ export default function App() {
                   + (caption && !caption.final ? ' interim' : '')}>
                 {caption?.text}
               </div>
+              {running && (
+                <button className="btn pause-btn" onClick={togglePause}
+                  aria-label={paused ? 'Resume captions' : 'Pause captions'}>
+                  {paused ? 'Unmute' : 'Mute'}
+                </button>
+              )}
             </div>
 
             {!running && (
