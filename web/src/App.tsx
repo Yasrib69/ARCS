@@ -230,7 +230,9 @@ export default function App() {
     try {
       stream = await navigator.mediaDevices.getUserMedia({
         video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: { ideal: camera } },
-        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+        audio: /Android/i.test(navigator.userAgent)
+  ? false
+  : { channelCount: 1, echoCancellation: true, noiseSuppression: true },
       });
     } catch (err) {
       setError(await mediaProblem(err as Error));
@@ -263,7 +265,7 @@ export default function App() {
     const detector = state.detector;
 
     // Microphone loudness: the level meter, finding the speaker, and timing the captions
-    state.stops.push(startMicLevel(stream, (rms) => {
+    if (stream.getAudioTracks().length) state.stops.push(startMicLevel(stream, (rms) => {
       const now = performance.now();
       if (levelRef.current) levelRef.current.style.width = Math.min(100, rms * 500) + '%';
       tracker.pushAudioLevel(rms, now / 1000);
@@ -459,7 +461,9 @@ export default function App() {
             {!running && (
               <div className="intro">
                 <Logo size={56} />
-                <h2>Live captions that follow the speaker</h2>
+                <h2>Hello, and Welcome to</h2>
+                <h1>A.R.C.S.</h1>
+                <p>Augmented Reality Captioning System</p>
                 <p>ARCS listens to the speaker, turns speech into text, and places the captions right
                   below their face.</p>
                 <button className="btn primary big" disabled={starting} onClick={() => start(facing)}>
