@@ -477,6 +477,11 @@ export default function App() {
                 {caption?.text}
               </div>
               {running && (
+                <button className="btn danger stop-btn" onClick={stop}>
+                  <StopIcon /> Stop
+                </button>
+              )}
+              {running && (
                 <button className="btn pause-btn" onClick={togglePause}
                   aria-label={paused ? 'Resume captions' : 'Pause captions'}>
                   {paused ? 'Unmute' : 'Mute'}
@@ -521,7 +526,7 @@ export default function App() {
               {hasBackCamera && (
                 <button className="btn" onClick={flipCamera} disabled={starting}><FlipIcon /> Flip camera</button>
               )}
-              <button className="btn danger" onClick={stop}><StopIcon /> Stop</button>
+              
             </div>
           )}
         </section>
