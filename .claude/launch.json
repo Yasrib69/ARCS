@@ -1,0 +1,39 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "arcs-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "cwd": "web",
+      "port": 5173
+    },
+    {
+      "name": "arcs-web-built",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "preview"
+      ],
+      "cwd": "web",
+      "port": 4173
+    },
+    {
+      "name": "arcs-web-lan",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "lan",
+        "--",
+        "--port",
+        "5174",
+        "--strictPort"
+      ],
+      "cwd": "web",
+      "port": 5174
+    }
+  ]
+}
