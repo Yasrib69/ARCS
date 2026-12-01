@@ -278,8 +278,6 @@ h1, h2, p { margin: 0; }
   opacity: 0;
   transition: transform 0.12s linear, opacity 0.25s;
   pointer-events: none;
-  margin-top: -40px;
-  z-index: 6;
 }
 
 .caption.show { opacity: 1; }

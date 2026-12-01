@@ -709,9 +709,9 @@ export default function App() {
                   + (caption && !caption.final ? ' interim' : '') + (alerting ? ' alert' : '')}>
                 <div className="caption-text">{caption && marked(caption.text)}</div>
               </div>
-              {running && compact && box.height > box.width && (
+              {/* {running && compact && box.height > box.width && (
                 <div className="rotate-hint">Turn your phone sideways for the best view</div>
-              )}
+              )} */}
               {running && (
                 <button className="btn danger stop-btn" onClick={stopByUser}>
                   <StopIcon /> Stop
