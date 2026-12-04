@@ -20,6 +20,21 @@ const ALERT_BUZZ = [250, 120, 250]; // phone vibration: buzz, pause, buzz
 
 type Facing = 'user' | 'environment';
 type Position = 'face' | 'bottom';
+type CaptionTheme = 'standard' | 'high-contrast' | 'light';
+type CaptionFont =
+  | 'system'
+  | 'arial'
+  | 'verdana'
+  | 'georgia'
+  | 'monospace';
+
+const CAPTION_FONTS: Record<CaptionFont, string> = {
+  system: 'Inter, system-ui, sans-serif',
+  arial: 'Arial, sans-serif',
+  verdana: 'Verdana, sans-serif',
+  georgia: 'Georgia, serif',
+  monospace: '"Courier New", monospace',
+};
 type ViewFace = Face & { left: number };
 
 interface Scene {
@@ -154,6 +169,22 @@ export default function App() {
   const pager = useRef({ key: '', start: 0 });        // where the caption on screen starts within the sentence
   const [immersive, setImmersive] = useState(false); // a phone held sideways: bars float over the picture
   const [captionSize, setCaptionSize] = useState(() => load('captionSize', 24));
+  // Store the user's preferred caption appearance.
+const [captionTheme, setCaptionTheme] = useState<CaptionTheme>(() => {
+  const saved = load<CaptionTheme>('captionTheme', 'standard');
+
+  return saved === 'high-contrast' || saved === 'light'
+    ? saved
+    : 'standard';
+});
+// Store the user's preferred caption font.
+const [captionFont, setCaptionFont] = useState<CaptionFont>(() => {
+  const saved = load<CaptionFont>('captionFont', 'system');
+
+  return Object.prototype.hasOwnProperty.call(CAPTION_FONTS, saved)
+    ? saved
+    : 'system';
+});
   const [position, setPosition] = useState<Position>(() => load<Position>('captionPosition', 'face'));
   const [showDelay, setShowDelay] = useState(() => load('showDelay', false));
   const [facing, setFacing] = useState<Facing>(() => load<Facing>('camera', 'user'));
@@ -580,7 +611,14 @@ export default function App() {
   
 
   return (
-    <div className={'app' + (full ? ' full' : '') + (barOn ? ' bar' : '')} style={{ '--caption-size': captionSize + 'px' } as CSSProperties}>
+     <div
+  className={'app' + (full ? ' full' : '') + (barOn ? ' bar' : '')}
+  data-caption-theme={captionTheme}
+  style={{
+    '--caption-size': captionSize + 'px',
+    '--caption-font': CAPTION_FONTS[captionFont],
+  } as CSSProperties}
+>
       <header className="top">
         <Logo />
         <h1>ARCS</h1>
@@ -615,6 +653,68 @@ export default function App() {
                 ))}
               </div>
             </div>
+            <div className="row">
+  <div>
+    <b>Caption font</b>
+    <small>
+      Choose a font that supports your reading comfort.
+    </small>
+  </div>
+
+  <select
+    className="caption-font-select"
+    aria-label="Caption font"
+    value={captionFont}
+    onChange={(event) => {
+      const next = event.target.value as CaptionFont;
+      setCaptionFont(next);
+      save('captionFont', next);
+    }}
+  >
+    <option value="system">Default</option>
+    <option value="arial">Arial</option>
+    <option value="verdana">Verdana</option>
+    <option value="georgia">Georgia</option>
+    <option value="monospace">Monospace</option>
+  </select>
+</div>
+            <div className="row caption-theme-setting">
+  <div>
+    <b>Caption appearance</b>
+    <small>
+      Choose a color scheme that supports your
+      reading comfort and visual accessibility.
+    </small>
+  </div>
+
+  <div
+    className="segmented"
+    role="group"
+    aria-label="Caption appearance"
+  >
+    {([
+      ['Standard', 'standard'],
+      ['High contrast', 'high-contrast'],
+      ['Light', 'light'],
+    ] as const).map(([label, theme]) => (
+      <button
+        key={theme}
+        type="button"
+        aria-pressed={captionTheme === theme}
+        onClick={() => {
+          setCaptionTheme(theme);
+          save('captionTheme', theme);
+        }}
+      >
+        {label}
+      </button>
+    ))}
+  </div>
+
+  <div className="caption-theme-preview">
+    Welcome to today's lecture.
+  </div>
+</div>
 
             <div className="row">
               <div>

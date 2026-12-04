@@ -479,3 +479,79 @@ mark.name { padding: 0 5px; border-radius: 5px; background: #ffd24a; color: #1b1
   position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none;
   font-size: var(--caption-size); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere;
 }
+/* ---------- Personalized caption accessibility ---------- */
+
+/* High-contrast mode: bright yellow text on opaque black. */
+.app[data-caption-theme="high-contrast"] .caption,
+.app[data-caption-theme="high-contrast"] .caption.interim,
+.app[data-caption-theme="high-contrast"] .caption-theme-preview {
+  background: #000000;
+  color: #ffff00;
+}
+
+/* Light mode: dark text on a light background. */
+.app[data-caption-theme="light"] .caption,
+.app[data-caption-theme="light"] .caption.interim,
+.app[data-caption-theme="light"] .caption-theme-preview {
+  background: #f5f5f5;
+  color: #161616;
+}
+
+/* Responsive layout for caption appearance settings. */
+.settings .caption-theme-setting {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.caption-theme-setting .segmented {
+  flex-wrap: wrap;
+}
+
+.caption-theme-setting .segmented button {
+  flex: 1;
+  white-space: normal;
+}
+
+/* Live preview of the selected caption appearance. */
+.caption-theme-preview {
+  background: rgba(6, 9, 16, 0.86);
+  color: #ffffff;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: var(--caption-size);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+/* Keep accessibility settings usable on smaller screens. */
+.settings {
+  max-height: calc(100dvh - 90px - env(safe-area-inset-top));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* ---------- Personalized caption typography ---------- */
+
+.caption,
+.caption-measure,
+.caption-theme-preview {
+  font-family: var(--caption-font, system-ui, sans-serif);
+}
+
+.caption-font-select {
+  min-height: 40px;
+  max-width: 45%;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.caption-font-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
