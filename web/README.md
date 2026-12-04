@@ -68,3 +68,71 @@ providers behind this figure is in `../stt_eval`.
 - Captions need Chrome or Edge. Other browsers run face tracking only.
 - On iPhone, speech recognition is unreliable and may not work in the installed app.
 - The no-camera demo room and the accuracy test are only in the server version so far.
+## Enhanced Accessibility Features
+
+ARCS incorporates additional accessibility features
+to support personalized learning, classroom communication,
+and independent lecture review.
+
+### Personalized Caption Appearance
+
+Users can customize caption presentation according to
+their individual visual accessibility and reading preferences.
+
+- Three caption appearance modes:
+  - Standard
+  - High Contrast (yellow text on black)
+  - Light (dark text on a light background)
+- Five selectable font families:
+  - System Default
+  - Arial
+  - Verdana
+  - Georgia
+  - Monospace
+- Interactive caption appearance preview.
+- Persistent font and color preferences using localStorage.
+- Responsive and scrollable accessibility settings.
+- Compatibility with existing caption sizing and
+  automatic speaker-following functionality.
+
+### Quick Communication Board
+
+An accessible communication interface that supports
+classroom participation and interaction.
+
+- Preset classroom communication messages.
+- Custom message composition.
+- Requests for repetition and slower speech.
+- Full-screen message display.
+- Message copying and clearing.
+
+### Lecture Review Dashboard
+
+A dedicated interface for reviewing lecture content
+and organizing important information.
+
+- Transcript importing and reviewing.
+- Keyword searching and highlighting.
+- Lecture bookmarking.
+- Important-content filtering.
+- Personal study notes.
+- Export functionality.
+- Local data persistence.
+
+## Accessing the Application
+
+Once the development server is running, the following
+components are available:
+
+| Component | Local URL |
+| --- | --- |
+| Live Captioning | http://localhost:5173/ |
+| Quick Communication Board | http://localhost:5173/communication-board.html |
+| Lecture Review Dashboard | http://localhost:5173/lecture-review.html |
+
+## Accessibility Design Goals
+
+These enhancements aim to promote user autonomy,
+personalized caption presentation, inclusive classroom
+participation, and independent learning for Deaf and
+hard-of-hearing students.
