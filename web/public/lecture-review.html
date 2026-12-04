@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Lecture Review | ARCS</title>
+
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #f1f5f9;
+      background: #101722;
+      line-height: 1.55;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+    }
+
+    main {
+      max-width: 1100px;
+      margin: auto;
+      padding: 24px 18px 48px;
+    }
+
+    h1, h2, p {
+      margin: 0 0 12px;
+    }
+
+    h1 {
+      font-size: clamp(1.8rem, 5vw, 2.6rem);
+      line-height: 1.15;
+    }
+
+    h2 {
+      font-size: 1.15rem;
+    }
+
+    a {
+      color: #a5dcff;
+    }
+
+    .muted, small {
+      color: #b6c5d5;
+    }
+
+    .eyebrow {
+      font-size: 0.8rem;
+      letter-spacing: 0.13em;
+      font-weight: 700;
+      color: #a5dcff;
+    }
+
+    .panel {
+      border: 1px solid #40516a;
+      border-radius: 14px;
+      background: #192435;
+      padding: 20px;
+      margin-top: 18px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .spread {
+      justify-content: space-between;
+    }
+
+    button, input, textarea, select {
+      font: inherit;
+    }
+
+    button {
+      background: #25374c;
+      border: 1px solid #657b94;
+      color: #f1f5f9;
+      border-radius: 8px;
+      padding: 10px 14px;
+      cursor: pointer;
+      min-height: 44px;
+    }
+
+    button.primary {
+      color: #102034;
+      background: #a5dcff;
+      border-color: #a5dcff;
+      font-weight: 700;
+    }
+
+    button:hover {
+      filter: brightness(1.15);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    button[aria-pressed="true"] {
+      background: #ffe08a;
+      border-color: #ffe08a;
+      color: #201a0a;
+    }
+
+    :focus-visible {
+      outline: 3px solid #ffe08a;
+      outline-offset: 3px;
+    }
+
+    input[type="search"], textarea, select {
+      background: #101722;
+      color: #f1f5f9;
+      border: 1px solid #657b94;
+      border-radius: 8px;
+      padding: 10px;
+      width: 100%;
+    }
+
+    input[type="checkbox"] {
+      accent-color: #a5dcff;
+      width: 18px;
+      height: 18px;
+      vertical-align: middle;
+    }
+
+    input[type="file"] {
+      max-width: 100%;
+      color: #f1f5f9;
+    }
+
+    input[type="file"]::file-selector-button {
+      font: inherit;
+      padding: 10px;
+      border: 1px solid #657b94;
+      border-radius: 8px;
+      color: #102034;
+      background: #a5dcff;
+      cursor: pointer;
+      margin-right: 8px;
+    }
+
+    label {
+      font-weight: 600;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .stat {
+      border: 1px solid #40516a;
+      border-radius: 10px;
+      padding: 14px;
+      background: #192435;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 1.8rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(130px, 0.5fr);
+      gap: 12px;
+    }
+
+    .controls label {
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .options {
+      margin: 16px 0;
+    }
+
+    #entries {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 65vh;
+      overflow-y: auto;
+    }
+
+    #entries li {
+      border-top: 1px solid #40516a;
+      padding: 14px 0;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .entry-body {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .entry-body p {
+      margin: 4px 0 0;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .bookmark {
+      flex-shrink: 0;
+      font-size: 0.85rem;
+      padding: 8px;
+    }
+
+    mark {
+      background: #ffe08a;
+      color: #201a0a;
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+
+    mark.match {
+      background: #a5dcff;
+      color: #102034;
+    }
+
+    textarea {
+      min-height: 210px;
+      resize: vertical;
+    }
+
+    #notice {
+      min-height: 1.6em;
+      margin: 12px 0 0;
+      overflow-wrap: anywhere;
+    }
+
+    #source {
+      overflow-wrap: anywhere;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (max-width: 720px) {
+      .workspace, .controls {
+        grid-template-columns: 1fr;
+      }
+
+      #entries {
+        max-height: 55vh;
+      }
+
+      .panel {
+        padding: 15px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<main>
+
+  <header>
+    <div class="row spread">
+      <p class="eyebrow">ARCS / STUDY TOOLS</p>
+      <a href="./">Back to live captions</a>
+    </div>
+
+    <h1>Lecture Review</h1>
+
+    <p class="muted">
+      Find important moments in your captions, take notes,
+      and prepare for class.
+    </p>
+  </header>
+
+  <!-- Transcript Import -->
+
+  <section class="panel" aria-labelledby="import-heading">
+
+    <h2 id="import-heading">1. Open a transcript</h2>
+
+    <p class="muted">
+      Download a text transcript from ARCS, then open it here.
+      Your file is processed in this browser, not uploaded by this page.
+    </p>
+
+    <div class="row">
+      <label for="file">Transcript (.txt)</label>
+
+      <input
+        id="file"
+        type="file"
+        accept=".txt,text/plain"
+      >
+
+      <button id="demo" type="button">
+        Try sample lecture
+      </button>
+    </div>
+
+    <p id="notice" role="status" aria-live="polite"></p>
+
+    <p id="source" class="muted" hidden></p>
+
+  </section>
+
+  <div id="review" hidden>
+
+    <!-- Transcript Statistics -->
+
+    <section class="stats" aria-label="Transcript statistics">
+
+      <div class="stat">
+        <small>Caption lines</small>
+        <strong id="lineCount">0</strong>
+      </div>
+
+      <div class="stat">
+        <small>Words</small>
+        <strong id="wordCount">0</strong>
+      </div>
+
+      <div class="stat">
+        <small>Important lines</small>
+        <strong id="importantCount">0</strong>
+      </div>
+
+      <div class="stat">
+        <small>Bookmarks</small>
+        <strong id="bookmarkCount">0</strong>
+      </div>
+
+    </section>
+
+    <div class="workspace">
+
+      <!-- Transcript Review -->
+
+      <section class="panel" aria-labelledby="transcript-heading">
+
+        <h2 id="transcript-heading">
+          2. Review your captions
+        </h2>
+
+        <div class="controls">
+
+          <div>
+            <label for="search">Search captions</label>
+
+            <input
+              id="search"
+              type="search"
+              placeholder="e.g. assignment"
+            >
+          </div>
+
+          <div>
+            <label for="size">Caption text size</label>
+
+            <select id="size">
+              <option value="1">Standard</option>
+              <option value="1.25">Large</option>
+              <option value="1.5">Extra large</option>
+            </select>
+          </div>
+
+        </div>
+
+        <div class="row options">
+
+          <label>
+            <input id="onlyBookmarks" type="checkbox">
+            Bookmarks only
+          </label>
+
+          <label>
+            <input id="onlyImportant" type="checkbox">
+            Important only
+          </label>
+
+          <label>
+            <input id="highlight" type="checkbox" checked>
+            Highlight keywords
+          </label>
+
+        </div>
+
+        <p id="resultCount" class="muted" role="status"></p>
+
+        <ul
+          id="entries"
+          tabindex="0"
+          aria-label="Transcript entries"
+        ></ul>
+
+        <p id="empty" hidden>
+          No captions match your filters.
+        </p>
+
+      </section>
+
+      <!-- Personal Notes -->
+
+      <section class="panel" aria-labelledby="notes-heading">
+
+        <h2 id="notes-heading">
+          3. Personal study notes
+        </h2>
+
+        <label for="notes" class="muted">
+          Write what you want to remember
+        </label>
+
+        <textarea
+          id="notes"
+          placeholder="Questions, deadlines, topics to review..."
+        ></textarea>
+
+        <p id="saveStatus" class="muted" role="status"></p>
+
+        <p class="muted">
+          <small>
+            Notes and bookmark positions are saved in this browser
+            when storage is available. Reopen the same transcript
+            to restore them. Clear saved review on a shared device.
+          </small>
+        </p>
+
+        <div class="row">
+
+          <button id="export" class="primary" type="button">
+            Export study notes
+          </button>
+
+          <button id="clear" type="button">
+            Clear saved review
+          </button>
+
+        </div>
+
+      </section>
+
+    </div>
+
+  </div>
+
+</main>
+
+<script>
+
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+
+  // Keywords used to identify important captions
+
+  const keywordPattern =
+    /\b(exams?|quizzes|quiz|assignments?|homework|deadlines?|due|important|remember|finals?|midterms?|projects?|tests?|submit)\b/gi;
+
+  const isImportant = text =>
+    new RegExp(keywordPattern.source, 'i').test(text);
+
+  // Sample transcript for demonstration
+
+  const sample = `ARCS live captions transcript
+Thursday, December 3, 2026
+
+[10:00:00 AM] Good morning. Today we will discuss machine learning.
+[10:02:00 AM] Supervised learning uses labeled training examples.
+[10:05:00 AM] Remember to submit your assignment by Monday.
+[10:08:00 AM] A validation set helps us evaluate a model.
+[10:12:00 AM] This topic is important for the final exam.
+[10:15:00 AM] Please bring your questions to the next lecture.
+
+6 lines
+`;
+
+  let entries = [];
+  let bookmarks = new Set();
+  let storageKey = '';
+  let title = '';
+  let date = '';
+  let loadVersion = 0;
+
+  // Parse the existing ARCS transcript format
+
+  function parseTranscript(raw) {
+
+    const lines = raw
+      .replace(/^\uFEFF/, '')
+      .replace(/\r\n?/g, '\n')
+      .split('\n');
+
+    const arcs =
+      lines[0]?.trim() === 'ARCS live captions transcript';
+
+    let end = lines.length;
+
+    while (end > 0 && !lines[end - 1].trim()) {
+      end--;
+    }
+
+    if (
+      arcs &&
+      /^\d+ lines?$/.test(lines[end - 1]?.trim() || '')
+    ) {
+      end--;
+    }
+
+    const result = [];
+
+    for (const line of lines.slice(arcs ? 2 : 0, end)) {
+
+      const text = line.trim();
+
+      if (!text) {
+        continue;
+      }
+
+      const match = text.match(/^\[([^\]]+)\]\s*(.*)$/);
+
+      if (match) {
+
+        if (match[2].trim()) {
+          result.push({
+            time: match[1],
+            text: match[2].trim()
+          });
+        }
+
+      } else if (arcs && result.length) {
+
+        result[result.length - 1].text += '\n' + text;
+
+      } else if (!arcs) {
+
+        result.push({
+          time: '',
+          text: text
+        });
+
+      }
+
+    }
+
+    return {
+      date: arcs ? (lines[1] || '').trim() : '',
+      entries: result
+    };
+
+  }
+
+  // Generate an identifier for each transcript
+
+  function fingerprint(text) {
+
+    let hash = 2166136261;
+
+    for (let i = 0; i < text.length; i++) {
+      hash = Math.imul(
+        hash ^ text.charCodeAt(i),
+        16777619
+      );
+    }
+
+    return (hash >>> 0).toString(16) + '-' + text.length;
+
+  }
+
+  // Load a transcript and restore saved review data
+
+  function loadTranscript(raw, name) {
+
+    const parsed = parseTranscript(raw);
+
+    if (!parsed.entries.length) {
+
+      $('notice').textContent =
+        'This transcript contains no captions. Open another text file.';
+
+      return;
+
+    }
+
+    entries = parsed.entries;
+    date = parsed.date;
+    title = name;
+
+    storageKey =
+      'arcs-lecture-review-v1:' +
+      fingerprint(
+        raw
+          .replace(/^\uFEFF/, '')
+          .replace(/\r\n?/g, '\n')
+      );
+
+    bookmarks = new Set();
+
+    $('notes').value = '';
+    $('search').value = '';
+    $('onlyBookmarks').checked = false;
+    $('onlyImportant').checked = false;
+
+    try {
+
+      const saved = JSON.parse(
+        localStorage.getItem(storageKey) || '{}'
+      );
+
+      bookmarks = new Set(
+        (Array.isArray(saved.bookmarks) ? saved.bookmarks : [])
+          .filter(i =>
+            Number.isInteger(i) &&
+            i >= 0 &&
+            i < entries.length
+          )
+      );
+
+      $('notes').value =
+        typeof saved.notes === 'string' ? saved.notes : '';
+
+      $('saveStatus').textContent = 'Local review ready.';
+
+    } catch {
+
+      $('saveStatus').textContent =
+        'Saved review unavailable; you can still export notes.';
+
+    }
+
+    $('review').hidden = false;
+    $('source').hidden = false;
+
+    $('source').textContent =
+      name + (date ? ' · ' + date : '');
+
+    $('notice').textContent =
+      'Transcript opened. ' +
+      entries.length +
+      ' caption lines loaded.';
+
+    $('lineCount').textContent = entries.length;
+
+    $('wordCount').textContent = entries.reduce(
+      (sum, entry) =>
+        sum + entry.text.split(/\s+/).filter(Boolean).length,
+      0
+    );
+
+    $('importantCount').textContent =
+      entries.filter(entry => isImportant(entry.text)).length;
+
+    render();
+
+  }
+
+  // Save personal notes and bookmarks locally
+
+  function saveReview() {
+
+    if (!storageKey) {
+      return;
+    }
+
+    try {
+
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          notes: $('notes').value,
+          bookmarks: [...bookmarks]
+        })
+      );
+
+      $('saveStatus').textContent =
+        'Review saved on this device.';
+
+    } catch {
+
+      $('saveStatus').textContent =
+        'Could not save locally. Export your notes before closing.';
+
+    }
+
+  }
+
+  // Escape special characters in search queries
+
+  function escapeRegex(text) {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  // Highlight important keywords and search matches
+
+  function appendHighlighted(parent, text, query) {
+
+    const parts = [];
+
+    if (query) {
+      parts.push(escapeRegex(query));
+    }
+
+    if ($('highlight').checked) {
+      parts.push(keywordPattern.source);
+    }
+
+    if (!parts.length) {
+      parent.textContent = text;
+      return;
+    }
+
+    const regex = new RegExp(parts.join('|'), 'gi');
+
+    let cursor = 0;
+
+    for (const match of text.matchAll(regex)) {
+
+      parent.append(
+        document.createTextNode(
+          text.slice(cursor, match.index)
+        )
+      );
+
+      const mark = document.createElement('mark');
+
+      mark.textContent = match[0];
+
+      if (
+        query &&
+        match[0].toLowerCase() === query.toLowerCase()
+      ) {
+        mark.className = 'match';
+      }
+
+      parent.append(mark);
+
+      cursor = match.index + match[0].length;
+
+    }
+
+    parent.append(
+      document.createTextNode(text.slice(cursor))
+    );
+
+  }
+
+  // Display captions based on search and filters
+
+  function render() {
+
+    const list = $('entries');
+
+    const focusedIndex =
+      document.activeElement?.dataset.entry;
+
+    const oldScroll = list.scrollTop;
+
+    const query = $('search').value.trim();
+
+    const fragment = document.createDocumentFragment();
+
+    let visible = 0;
+
+    entries.forEach((entry, index) => {
+
+      if (
+        query &&
+        !entry.text.toLowerCase().includes(query.toLowerCase())
+      ) {
+        return;
+      }
+
+      if (
+        $('onlyBookmarks').checked &&
+        !bookmarks.has(index)
+      ) {
+        return;
+      }
+
+      if (
+        $('onlyImportant').checked &&
+        !isImportant(entry.text)
+      ) {
+        return;
+      }
+
+      visible++;
+
+      const li = document.createElement('li');
+
+      const body = document.createElement('div');
+      body.className = 'entry-body';
+
+      const time = document.createElement('small');
+      time.textContent = entry.time || 'Line ' + (index + 1);
+
+      const caption = document.createElement('p');
+
+      appendHighlighted(caption, entry.text, query);
+
+      body.append(time, caption);
+
+      // Bookmark button
+
+      const button = document.createElement('button');
+
+      button.type = 'button';
+      button.className = 'bookmark';
+      button.dataset.entry = index;
+
+      button.textContent =
+        bookmarks.has(index) ? 'Saved' : 'Bookmark';
+
+      button.setAttribute(
+        'aria-label',
+        'Bookmark caption ' + (index + 1)
+      );
+
+      button.setAttribute(
+        'aria-pressed',
+        String(bookmarks.has(index))
+      );
+
+      button.addEventListener('click', () => {
+
+        if (bookmarks.has(index)) {
+          bookmarks.delete(index);
+        } else {
+          bookmarks.add(index);
+        }
+
+        saveReview();
+        render();
+
+      });
+
+      li.append(body, button);
+      fragment.append(li);
+
+    });
+
+    list.replaceChildren(fragment);
+
+    list.style.fontSize = $('size').value + 'rem';
+
+    list.scrollTop = oldScroll;
+
+    $('bookmarkCount').textContent = bookmarks.size;
+
+    $('resultCount').textContent =
+      `Showing ${visible} of ${entries.length} captions`;
+
+    $('empty').hidden = visible !== 0;
+
+    if (focusedIndex !== undefined) {
+
+      const target = list.querySelector(
+        '[data-entry="' + focusedIndex + '"]'
+      );
+
+      (target || $('onlyBookmarks')).focus({
+        preventScroll: true
+      });
+
+    }
+
+  }
+
+  // Import transcript file
+
+  $('file').addEventListener('change', async event => {
+
+    const file = event.target.files[0];
+
+    if (!file) {
+      return;
+    }
+
+    const version = ++loadVersion;
+
+    if (file.size > 5 * 1024 * 1024) {
+
+      $('notice').textContent =
+        'Please select a text file under 5 MB.';
+
+      event.target.value = '';
+
+      return;
+
+    }
+
+    try {
+
+      const raw = await file.text();
+
+      if (version === loadVersion) {
+        loadTranscript(raw, file.name);
+      }
+
+    } catch {
+
+      if (version === loadVersion) {
+        $('notice').textContent = 'Unable to read this file.';
+      }
+
+    }
+
+    event.target.value = '';
+
+  });
+
+  // Load demonstration transcript
+
+  $('demo').addEventListener('click', () => {
+
+    loadVersion++;
+
+    loadTranscript(sample, 'Sample lecture');
+
+  });
+
+  // Search and filter controls
+
+  $('search').addEventListener('input', render);
+
+  for (const id of [
+    'size',
+    'onlyBookmarks',
+    'onlyImportant',
+    'highlight'
+  ]) {
+
+    $(id).addEventListener('change', render);
+
+  }
+
+  // Automatically save personal notes
+
+  $('notes').addEventListener('input', saveReview);
+
+  // Clear saved notes and bookmarks
+
+  $('clear').addEventListener('click', () => {
+
+    if (!confirm('Clear notes and bookmarks for this transcript?')) {
+      return;
+    }
+
+    try {
+
+      localStorage.removeItem(storageKey);
+
+    } catch {
+
+      $('saveStatus').textContent =
+        'Could not clear browser storage.';
+
+      return;
+
+    }
+
+    bookmarks.clear();
+
+    $('notes').value = '';
+
+    render();
+
+    $('saveStatus').textContent = 'Saved review cleared.';
+
+  });
+
+  // Export bookmarked captions and personal notes
+
+  $('export').addEventListener('click', () => {
+
+    const selected = entries.filter(
+      (_, index) => bookmarks.has(index)
+    );
+
+    const content = [
+
+      'ARCS Lecture Review — Study Notes',
+
+      title,
+
+      date,
+
+      '',
+
+      'BOOKMARKED CAPTIONS',
+
+      ...(selected.length
+        ? selected.map(entry =>
+            (entry.time ? '[' + entry.time + '] ' : '') +
+            entry.text
+          )
+        : ['No bookmarks.']
+      ),
+
+      '',
+
+      'PERSONAL NOTES',
+
+      $('notes').value || 'No notes.',
+
+      ''
+
+    ].join('\n');
+
+    const blob = new Blob(
+      [content],
+      { type: 'text/plain;charset=utf-8' }
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = 'arcs-study-notes.txt';
+
+    document.body.append(link);
+
+    link.click();
+
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+    $('saveStatus').textContent =
+      'Study notes export requested.';
+
+  });
+
+</script>
+
+</body>
+</html>
