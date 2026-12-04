@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARCS - Quick Communication</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #101722;
+            color: white;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 25px;
+        }
+
+        main {
+            max-width: 800px;
+            margin: auto;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        a {
+            color: #a5dcff;
+        }
+
+        .message {
+            background: #192435;
+            border: 1px solid #40516a;
+            border-radius: 12px;
+            padding: 30px;
+            min-height: 180px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 32px;
+            overflow-wrap: anywhere;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        button {
+            background: #25374c;
+            color: white;
+            border: 1px solid #657b94;
+            border-radius: 8px;
+            padding: 15px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #40516a;
+        }
+
+        button:focus-visible,
+        textarea:focus-visible {
+            outline: 3px solid #a5dcff;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            background: #192435;
+            color: white;
+            border: 1px solid #657b94;
+            border-radius: 8px;
+            font-size: 18px;
+            resize: vertical;
+        }
+
+        .primary {
+            background: #a5dcff;
+            color: #101722;
+        }
+
+        .message:fullscreen {
+            background: #101722;
+            font-size: clamp(32px, 7vw, 100px);
+            padding: 40px;
+            border: none;
+            border-radius: 0;
+        }
+
+        @media (max-width: 500px) {
+            .buttons {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<main>
+
+    <a href="./">Back to ARCS</a>
+
+    <h1>Quick Communication</h1>
+
+    <p>
+        Select a message or type your own to communicate
+        with people around you.
+    </p>
+
+    <div id="message" class="message" aria-live="polite">
+        Select a message
+    </div>
+
+    <div class="buttons">
+
+        <button onclick="showMessage('Could you please repeat that?')">
+            Please repeat that
+        </button>
+
+        <button onclick="showMessage('Please speak slowly.')">
+            Speak slowly
+        </button>
+
+        <button onclick="showMessage('I have a question.')">
+            I have a question
+        </button>
+
+        <button onclick="showMessage('I cannot hear you.')">
+            I cannot hear you
+        </button>
+
+        <button onclick="showMessage('Please write it down.')">
+            Write it down
+        </button>
+
+        <button onclick="showMessage('Thank you!')">
+            Thank you
+        </button>
+
+    </div>
+
+    <label for="customMessage">Custom message</label>
+
+    <textarea
+        id="customMessage"
+        rows="3"
+        placeholder="Type your own message..."
+    ></textarea>
+
+    <div class="buttons">
+
+        <button class="primary" onclick="showCustomMessage()">
+            Display Message
+        </button>
+
+        <button onclick="fullScreen()">
+            Full Screen
+        </button>
+
+        <button onclick="copyMessage()">
+            Copy Message
+        </button>
+
+        <button onclick="clearMessage()">
+            Clear Message
+        </button>
+
+    </div>
+
+    <p id="status" role="status"></p>
+
+</main>
+
+<script>
+
+    let currentMessage = "";
+
+    function showMessage(text) {
+        currentMessage = text;
+
+        document.getElementById("message").textContent =
+            text || "Select a message";
+
+        document.getElementById("status").textContent = "";
+    }
+
+    function showCustomMessage() {
+        const text = document
+            .getElementById("customMessage")
+            .value.trim();
+
+        showMessage(text);
+    }
+
+    async function fullScreen() {
+        const message = document.getElementById("message");
+
+        try {
+            if (document.fullscreenElement) {
+                await document.exitFullscreen();
+            } else {
+                await message.requestFullscreen();
+            }
+        } catch {
+            document.getElementById("status").textContent =
+                "Full screen is unavailable in this browser.";
+        }
+    }
+
+    async function copyMessage() {
+        if (!currentMessage) {
+            return;
+        }
+
+        try {
+            await navigator.clipboard.writeText(currentMessage);
+
+            document.getElementById("status").textContent =
+                "Message copied successfully.";
+        } catch {
+            document.getElementById("status").textContent =
+                "Unable to copy message.";
+        }
+    }
+
+    function clearMessage() {
+        document.getElementById("customMessage").value = "";
+        showMessage("");
+    }
+
+</script>
+
+</body>
+</html>
